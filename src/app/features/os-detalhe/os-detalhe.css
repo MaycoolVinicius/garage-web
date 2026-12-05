@@ -131,3 +131,17 @@ button:disabled {
   margin: 0;
   white-space: pre-wrap;
 }
+.tabela-rolavel {
+  overflow-x: auto;
+}
+
+.interno {
+  margin: 4px 0 0;
+  text-align: right;
+  color: #52606d;
+  font-size: 0.9rem;
+}
+
+.interno small {
+  display: block;
+}

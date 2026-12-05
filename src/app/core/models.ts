@@ -5,8 +5,16 @@ export interface TokenResponse {
   expiraEm: string;
 }
 
-export interface ItemRequest {
-  tipo: TipoItem;
+export interface PecaRequest {
+  descricao: string;
+  codigo: string | null;
+  quantidade: number;
+  custoUnitario: number;
+  valorUnitario: number;
+  numeroNota: string | null;
+}
+
+export interface ServicoRequest {
   descricao: string;
   quantidade: number;
   valorUnitario: number;
@@ -19,11 +27,19 @@ export interface OrdemServicoRequest {
   modelo: string | null;
   km: number | null;
   observacoes: string | null;
-  itens: ItemRequest[];
+  pecas: PecaRequest[];
+  servicos: ServicoRequest[];
 }
 
-export interface ItemResponse extends ItemRequest {
+export interface ItemResponse {
+  tipo: TipoItem;
+  descricao: string;
+  quantidade: number;
+  valorUnitario: number;
   subtotal: number;
+  codigo: string | null;
+  custoUnitario: number | null;
+  numeroNota: string | null;
 }
 
 export interface OrdemServicoResponse {
@@ -37,6 +53,8 @@ export interface OrdemServicoResponse {
   dataAbertura: string;
   itens: ItemResponse[];
   valorTotal: number;
+  custoTotal: number;
+  lucro: number;
 }
 
 export interface OrdemServicoResumo {

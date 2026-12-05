@@ -22,47 +22,90 @@
             (input)="mascararTelefone()"
           />
         </label>
-        <div class="duas-colunas">
-          <label>
-            Modelo do veículo
-            <input formControlName="modelo" autocomplete="off" />
-          </label>
-
-          <label>
-            KM
-            <input type="number" formControlName="km" min="0" step="1" inputmode="numeric" />
-          </label>
-        </div>
-        <fieldset>
-          <legend>Observações</legend>
-          <textarea
-            formControlName="observacoes"
-            rows="3"
-            maxlength="1000"
-            placeholder="Ex.: cliente relatou barulho ao frear"
-          ></textarea>
-        </fieldset>
 
         <label>
           Placa
           <input formControlName="placa" class="placa" autocomplete="off" />
         </label>
       </div>
+
+      <div class="duas-colunas">
+        <label>
+          Modelo do veículo
+          <input formControlName="modelo" autocomplete="off" />
+        </label>
+
+        <label>
+          KM
+          <input type="number" formControlName="km" min="0" step="1" inputmode="numeric" />
+        </label>
+      </div>
+
+      <label>
+        Observações
+        <textarea
+          formControlName="observacoes"
+          rows="3"
+          maxlength="1000"
+          placeholder="Ex.: cliente relatou barulho ao frear"
+        ></textarea>
+      </label>
     </fieldset>
 
-    <fieldset formArrayName="itens">
-      <legend>Peças e serviços</legend>
+    <fieldset formArrayName="pecas">
+      <legend>Peças</legend>
 
-      @for (item of itens.controls; track item; let i = $index) {
-        <div class="item" [formGroupName]="i">
-          <label>
-            Tipo
-            <select formControlName="tipo">
-              <option value="SERVICO">Serviço</option>
-              <option value="PECA">Peça</option>
-            </select>
+      @for (peca of pecas.controls; track peca; let i = $index) {
+        <div class="peca" [formGroupName]="i">
+          <label class="c-descricao">
+            Descrição
+            <input formControlName="descricao" autocomplete="off" />
           </label>
 
+          <label class="c-codigo">
+            Código
+            <input formControlName="codigo" autocomplete="off" placeholder="000 = avulsa" />
+          </label>
+
+          <label class="c-nota">
+            Nº da nota / cupom
+            <input formControlName="numeroNota" autocomplete="off" />
+          </label>
+
+          <label class="c-qtd">
+            Qtd
+            <input type="number" formControlName="quantidade" min="1" step="1" />
+          </label>
+
+          <label class="c-custo">
+            Custo unit. (R$)
+            <input type="number" formControlName="custoUnitario" min="0" step="0.01" />
+          </label>
+
+          <label class="c-venda">
+            Venda unit. (R$)
+            <input type="number" formControlName="valorUnitario" min="0" step="0.01" />
+          </label>
+
+          <button
+            type="button"
+            class="remover c-remover"
+            (click)="removerPeca(i)"
+            aria-label="Remover peça"
+          >
+            ✕
+          </button>
+        </div>
+      }
+
+      <button type="button" class="secundario" (click)="adicionarPeca()">+ Adicionar peça</button>
+    </fieldset>
+
+    <fieldset formArrayName="servicos">
+      <legend>Serviços</legend>
+
+      @for (servico of servicos.controls; track servico; let i = $index) {
+        <div class="item" [formGroupName]="i">
           <label class="descricao">
             Descrição
             <input formControlName="descricao" autocomplete="off" />
@@ -81,28 +124,37 @@
           <button
             type="button"
             class="remover"
-            (click)="removerItem(i)"
-            [disabled]="itens.length === 1"
-            aria-label="Remover item"
+            (click)="removerServico(i)"
+            aria-label="Remover serviço"
           >
             ✕
           </button>
         </div>
       }
 
-      <button type="button" class="secundario" (click)="adicionarItem()">+ Adicionar item</button>
+      <button type="button" class="secundario" (click)="adicionarServico()">
+        + Adicionar serviço
+      </button>
     </fieldset>
 
     <div class="rodape">
       <p class="total">
         Total (prévia): <strong>{{ total() | currency: 'BRL' }}</strong>
       </p>
+      <p class="resumo">
+        Custo das peças: {{ custo() | currency: 'BRL' }} · Lucro: {{ lucro() | currency: 'BRL' }}
+        <small>(visível só aqui, nunca no PDF)</small>
+      </p>
+
+      @if (semItens) {
+        <p class="erro" role="alert">Adicione ao menos uma peça ou um serviço.</p>
+      }
 
       @if (erro()) {
         <p class="erro" role="alert">{{ erro() }}</p>
       }
 
-      <button type="submit" class="principal" [disabled]="enviando()">
+      <button type="submit" class="principal" [disabled]="enviando() || semItens">
         @if (enviando()) {
           <span class="spinner"></span> Salvando...
         } @else {

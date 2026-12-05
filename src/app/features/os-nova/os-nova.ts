@@ -5,14 +5,15 @@ import { formatarTelefone } from '../../core/formatos';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
+  FormArray,
   FormBuilder,
   ReactiveFormsModule,
   ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { startWith } from 'rxjs';
-import { OrdemServicoRequest, TipoItem } from '../../core/models';
+import { merge, startWith } from 'rxjs';
+import { OrdemServicoRequest } from '../../core/models';
 import { OsService } from '../../core/os.service';
 
 function inteiro(controle: AbstractControl): ValidationErrors | null {
@@ -22,6 +23,29 @@ function inteiro(controle: AbstractControl): ValidationErrors | null {
 function semBranco(controle: AbstractControl): ValidationErrors | null {
   const valor = controle.value;
   return typeof valor === 'string' && valor.trim() === '' ? { branco: true } : null;
+}
+
+function criarPeca(fb: FormBuilder) {
+  return fb.nonNullable.group({
+    descricao: ['', [Validators.required, semBranco, Validators.maxLength(200)]],
+    codigo: ['', [Validators.maxLength(40)]],
+    quantidade: [1, [Validators.required, Validators.min(1)]],
+    custoUnitario: [0, [Validators.required, Validators.min(0)]],
+    valorUnitario: [0, [Validators.required, Validators.min(0)]],
+    numeroNota: ['', [Validators.maxLength(30)]],
+  });
+}
+
+function criarServico(fb: FormBuilder) {
+  return fb.nonNullable.group({
+    descricao: ['', [Validators.required, semBranco, Validators.maxLength(200)]],
+    quantidade: [1, [Validators.required, Validators.min(1)]],
+    valorUnitario: [0, [Validators.required, Validators.min(0)]],
+  });
+}
+
+function emCentavos(valor: unknown): number {
+  return Math.round((Number(valor) || 0) * 100);
 }
 
 @Component({
@@ -38,6 +62,8 @@ export class OsNova {
   enviando = signal(false);
   erro = signal<string | null>(null);
   total = signal(0);
+  custo = signal(0);
+  lucro = signal(0);
 
   form = this.fb.nonNullable.group({
     nomeCliente: ['', [Validators.required, semBranco, Validators.maxLength(120)]],
@@ -50,32 +76,47 @@ export class OsNova {
       inteiro,
     ]),
     observacoes: ['', [Validators.maxLength(1000)]],
-    itens: this.fb.array([this.novoItem()], Validators.minLength(1)),
+    pecas: new FormArray<ReturnType<typeof criarPeca>>([]),
+    servicos: new FormArray([criarServico(this.fb)]),
   });
 
   constructor() {
-    this.form.controls.itens.valueChanges
+    merge(this.pecas.valueChanges, this.servicos.valueChanges)
       .pipe(startWith(null), takeUntilDestroyed())
-      .subscribe(() => this.total.set(this.calcularTotal()));
+      .subscribe(() => this.recalcular());
   }
 
-  get itens() {
-    return this.form.controls.itens;
+  get pecas() {
+    return this.form.controls.pecas;
   }
 
-  adicionarItem(): void {
-    this.itens.push(this.novoItem());
+  get servicos() {
+    return this.form.controls.servicos;
   }
 
-  removerItem(indice: number): void {
-    if (this.itens.length > 1) {
-      this.itens.removeAt(indice);
-    }
+  get semItens(): boolean {
+    return this.pecas.length + this.servicos.length === 0;
+  }
+
+  adicionarPeca(): void {
+    this.pecas.push(criarPeca(this.fb));
+  }
+
+  removerPeca(indice: number): void {
+    this.pecas.removeAt(indice);
+  }
+
+  adicionarServico(): void {
+    this.servicos.push(criarServico(this.fb));
+  }
+
+  removerServico(indice: number): void {
+    this.servicos.removeAt(indice);
   }
 
   salvar(): void {
     if (this.enviando()) return;
-    if (this.form.invalid) {
+    if (this.form.invalid || this.semItens) {
       this.form.markAllAsTouched();
       return;
     }
@@ -88,11 +129,18 @@ export class OsNova {
       modelo: valores.modelo.trim() || null,
       km: valores.km,
       observacoes: valores.observacoes.trim() || null,
-      itens: valores.itens.map((i) => ({
-        tipo: i.tipo,
-        descricao: i.descricao.trim(),
-        quantidade: i.quantidade,
-        valorUnitario: i.valorUnitario,
+      pecas: valores.pecas.map((p) => ({
+        descricao: p.descricao.trim(),
+        codigo: p.codigo.trim() || null,
+        quantidade: p.quantidade,
+        custoUnitario: p.custoUnitario,
+        valorUnitario: p.valorUnitario,
+        numeroNota: p.numeroNota.trim() || null,
+      })),
+      servicos: valores.servicos.map((s) => ({
+        descricao: s.descricao.trim(),
+        quantidade: s.quantidade,
+        valorUnitario: s.valorUnitario,
       })),
     };
 
@@ -112,22 +160,25 @@ export class OsNova {
     });
   }
 
-  private novoItem() {
-    return this.fb.nonNullable.group({
-      tipo: ['SERVICO' as TipoItem, Validators.required],
-      descricao: ['', [Validators.required, semBranco, Validators.maxLength(200)]],
-      quantidade: [1, [Validators.required, Validators.min(1)]],
-      valorUnitario: [0, [Validators.required, Validators.min(0)]],
-    });
-  }
+  private recalcular(): void {
+    const pecas = this.pecas.getRawValue();
+    const servicos = this.servicos.getRawValue();
 
-  private calcularTotal(): number {
-    const centavos = this.itens.getRawValue().reduce((soma, item) => {
-      const preco = Math.round((Number(item.valorUnitario) || 0) * 100);
-      const qtd = Number(item.quantidade) || 0;
-      return soma + preco * qtd;
-    }, 0);
-    return centavos / 100;
+    let venda = 0;
+    let custo = 0;
+
+    for (const p of pecas) {
+      const qtd = Number(p.quantidade) || 0;
+      venda += emCentavos(p.valorUnitario) * qtd;
+      custo += emCentavos(p.custoUnitario) * qtd;
+    }
+    for (const s of servicos) {
+      venda += emCentavos(s.valorUnitario) * (Number(s.quantidade) || 0);
+    }
+
+    this.total.set(venda / 100);
+    this.custo.set(custo / 100);
+    this.lucro.set((venda - custo) / 100);
   }
 
   mascararTelefone(): void {
