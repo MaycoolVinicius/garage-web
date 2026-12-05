@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { OrdemServicoResponse } from '../../core/models';
 import { OsService } from '../../core/os.service';
@@ -19,6 +19,8 @@ export class OsDetalhe {
   private id = Number(this.route.snapshot.paramMap.get('id'));
 
   os = signal<OrdemServicoResponse | null>(null);
+  pecas = computed(() => this.os()?.itens.filter((i) => i.tipo === 'PECA') ?? []);
+  servicos = computed(() => this.os()?.itens.filter((i) => i.tipo === 'SERVICO') ?? []);
   carregando = signal(true);
   erro = signal<string | null>(null);
   gerandoPdf = signal(false);
@@ -50,7 +52,6 @@ export class OsDetalhe {
   gerarPdf(modo: 'abrir' | 'baixar'): void {
     if (this.gerandoPdf()) return;
 
-    // a aba é aberta já no clique, antes da resposta, para o navegador não bloquear o popup
     const janela = modo === 'abrir' ? window.open('', '_blank') : null;
 
     this.gerandoPdf.set(true);

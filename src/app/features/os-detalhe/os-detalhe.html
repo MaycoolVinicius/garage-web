@@ -60,33 +60,76 @@
         <p class="obs">{{ ordem.observacoes }}</p>
       </div>
     }
-    <div class="bloco">
-      <h2>Itens</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Tipo</th>
-            <th>Descrição</th>
-            <th class="num">Qtd</th>
-            <th class="num">Valor unit.</th>
-            <th class="num">Subtotal</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of ordem.itens; track $index) {
-            <tr>
-              <td>{{ item.tipo === 'PECA' ? 'Peça' : 'Serviço' }}</td>
-              <td>{{ item.descricao }}</td>
-              <td class="num">{{ item.quantidade }}</td>
-              <td class="num">{{ item.valorUnitario | currency: 'BRL' }}</td>
-              <td class="num">{{ item.subtotal | currency: 'BRL' }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+    @if (pecas().length > 0) {
+      <div class="bloco">
+        <h2>Peças</h2>
+        <div class="tabela-rolavel">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Descrição</th>
+                <th>Nº nota</th>
+                <th class="num">Qtd</th>
+                <th class="num">Custo unit.</th>
+                <th class="num">Venda unit.</th>
+                <th class="num">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of pecas(); track $index) {
+                <tr>
+                  <td>{{ item.codigo ?? '—' }}</td>
+                  <td>{{ item.descricao }}</td>
+                  <td>{{ item.numeroNota ?? '—' }}</td>
+                  <td class="num">{{ item.quantidade }}</td>
+                  <td class="num">{{ item.custoUnitario | currency: 'BRL' }}</td>
+                  <td class="num">{{ item.valorUnitario | currency: 'BRL' }}</td>
+                  <td class="num">{{ item.subtotal | currency: 'BRL' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
 
+    @if (servicos().length > 0) {
+      <div class="bloco">
+        <h2>Serviços</h2>
+        <div class="tabela-rolavel">
+          <table>
+            <thead>
+              <tr>
+                <th>Descrição</th>
+                <th class="num">Qtd</th>
+                <th class="num">Valor unit.</th>
+                <th class="num">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of servicos(); track $index) {
+                <tr>
+                  <td>{{ item.descricao }}</td>
+                  <td class="num">{{ item.quantidade }}</td>
+                  <td class="num">{{ item.valorUnitario | currency: 'BRL' }}</td>
+                  <td class="num">{{ item.subtotal | currency: 'BRL' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <div class="bloco">
       <p class="total">
         Total: <strong>{{ ordem.valorTotal | currency: 'BRL' }}</strong>
+      </p>
+      <p class="interno">
+        Custo das peças: {{ ordem.custoTotal | currency: 'BRL' }} · Lucro:
+        <strong>{{ ordem.lucro | currency: 'BRL' }}</strong>
+        <small>(informação interna, não aparece no PDF)</small>
       </p>
     </div>
   }
