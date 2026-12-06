@@ -17,7 +17,14 @@
       <p class="erro" role="alert">{{ erro() }}</p>
     }
 
-    <button type="submit" [disabled]="form.invalid || carregando()">
+    @if (servidor() === 'acordando') {
+      <p class="aviso" role="status">
+        Acordando o servidor… a demonstração gratuita dorme quando fica parada e leva até 2 minutos
+        para responder na primeira visita.
+      </p>
+    }
+
+    <button type="submit" [disabled]="carregando() || servidor() !== 'pronto'">
       @if (carregando()) {
         <span class="spinner"></span> Entrando...
       } @else {
