@@ -73,3 +73,6 @@
     grid-template-columns: 1fr;
   }
 }
+.maiusculo {
+  text-transform: uppercase;
+}

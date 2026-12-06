@@ -68,7 +68,15 @@ export class OsNova {
   form = this.fb.nonNullable.group({
     nomeCliente: ['', [Validators.required, semBranco, Validators.maxLength(120)]],
     telefone: ['', [Validators.required, Validators.pattern(/^(?:\D*\d){10,11}\D*$/)]],
-    placa: ['', [Validators.required, semBranco, Validators.maxLength(10)]],
+    placa: [
+      '',
+      [
+        Validators.required,
+        semBranco,
+        Validators.pattern(/^\s*[A-Za-z]{3}-?\d[A-Za-z0-9]\d{2}\s*$/),
+        Validators.maxLength(8),
+      ],
+    ],
     modelo: ['', [Validators.maxLength(80)]],
     km: this.fb.control<number | null>(null, [
       Validators.min(0),
@@ -123,22 +131,22 @@ export class OsNova {
 
     const valores = this.form.getRawValue();
     const requisicao: OrdemServicoRequest = {
-      nomeCliente: valores.nomeCliente.trim(),
+      nomeCliente: valores.nomeCliente.trim().toUpperCase(),
       telefone: valores.telefone.trim(),
-      placa: valores.placa.trim(),
-      modelo: valores.modelo.trim() || null,
+      placa: valores.placa.replace(/[^A-Za-z0-9]/g, '').toUpperCase(),
+      modelo: valores.modelo.trim().toUpperCase() || null,
       km: valores.km,
       observacoes: valores.observacoes.trim() || null,
       pecas: valores.pecas.map((p) => ({
-        descricao: p.descricao.trim(),
-        codigo: p.codigo.trim() || null,
+        descricao: p.descricao.trim().toUpperCase(),
+        codigo: p.codigo.trim().toUpperCase() || null,
         quantidade: p.quantidade,
         custoUnitario: p.custoUnitario,
         valorUnitario: p.valorUnitario,
         numeroNota: p.numeroNota.trim() || null,
       })),
       servicos: valores.servicos.map((s) => ({
-        descricao: s.descricao.trim(),
+        descricao: s.descricao.trim().toUpperCase(),
         quantidade: s.quantidade,
         valorUnitario: s.valorUnitario,
       })),
